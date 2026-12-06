@@ -1,4 +1,4 @@
-//! The proxy's startup and accept loop (the `wire2` binary's `main`).
+//! The proxy's startup and accept loop (the `wire` binary's `main`).
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -23,18 +23,18 @@ pub fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         Ok(Parsed::Version) => {
-            println!("wire2 {}", env!("CARGO_PKG_VERSION"));
+            println!("wire {}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
         }
         Err(e) => {
-            eprintln!("wire2: {e}\n\n{}", config::USAGE);
+            eprintln!("wire: {e}\n\n{}", config::USAGE);
             return ExitCode::from(2);
         }
     };
     log::set_level(cfg.log_level);
     // SAFETY: plain getters.
     if unsafe { libc::geteuid() } == 0 || unsafe { libc::getuid() } == 0 {
-        error!("refusing to run as root (uid 0); run wire2 as an unprivileged user");
+        error!("refusing to run as root (uid 0); run wire as an unprivileged user");
         return ExitCode::from(1);
     }
     raise_fd_limit();
@@ -182,7 +182,7 @@ async fn run(cfg: Config) -> Result<(), String> {
         )
     };
     info!(
-        "wire2 {} proxy-id={id} listening on {shown} ({mode})",
+        "wire {} proxy-id={id} listening on {shown} ({mode})",
         env!("CARGO_PKG_VERSION"),
     );
     if cfg.allow_remote {

@@ -46,13 +46,13 @@ pub enum Parsed {
 }
 
 pub const USAGE: &str = "\
-usage: wire2 [--listen 127.0.0.1:8080 | --listen unix:<path>] [--allow-remote]
+usage: wire [--listen 127.0.0.1:8080 | --listen unix:<path>] [--allow-remote]
              [--filter unix:<path>]... [--hub <path>] [--connect-timeout 5s] [--stage-timeout 30s] [--filter-check 2s]
              [--dial-timeout 10s] [--pool-idle 30s] [--pool-per-host 6] [--pool-total 64]
              [--log-level error|warn|info|debug]
              [--no-decrypt GLOB]... [--ca-dir DIR]
 
-Local forward proxy (wire2/SPEC.md): CONNECT tunnels and plain http:// requests stream through a chain
+Local forward proxy (wire/SPEC.md): CONNECT tunnels and plain http:// requests stream through a chain
 of external filters, each an HTTP/1.1 server on its own Unix socket. TLS is decrypted only for hosts an
 http-layer filter claims; with no filters every CONNECT is an opaque tunnel and no CA exists.
 

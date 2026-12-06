@@ -75,7 +75,7 @@ impl<'a> Ctr<'a> {
     }
 }
 
-/// A hop that could not deliver: the status to answer with and why (the body says `wire2: <msg>`).
+/// A hop that could not deliver: the status to answer with and why (the body says `wire: <msg>`).
 pub struct HopErr {
     pub status: u16,
     pub msg: String,
@@ -83,7 +83,7 @@ pub struct HopErr {
 
 impl HopErr {
     pub fn body(&self) -> String {
-        format!("wire2: {}", self.msg)
+        format!("wire: {}", self.msg)
     }
 }
 
@@ -119,7 +119,7 @@ pub async fn handle(mut conn: Conn, peer: String, ctx: Arc<Ctx>) {
                     "peer={peer} no request head within {}s",
                     HEAD_TIMEOUT.as_secs()
                 );
-                refuse(&mut conn, 408, "wire2: request head timeout").await;
+                refuse(&mut conn, 408, "wire: request head timeout").await;
                 return;
             }
             Ok(Err(HeadError::Eof)) => return,
@@ -129,12 +129,12 @@ pub async fn handle(mut conn: Conn, peer: String, ctx: Arc<Ctx>) {
             }
             Ok(Err(HeadError::TooLarge)) => {
                 crate::warn!("peer={peer} request head too large");
-                refuse(&mut conn, 431, "wire2: request head too large").await;
+                refuse(&mut conn, 431, "wire: request head too large").await;
                 return;
             }
             Ok(Err(e)) => {
                 crate::warn!("peer={peer} bad request: {e}");
-                refuse(&mut conn, 400, "wire2: malformed request").await;
+                refuse(&mut conn, 400, "wire: malformed request").await;
                 return;
             }
             Ok(Ok(h)) => h,
@@ -204,12 +204,12 @@ async fn tunnel(mut conn: Conn, head: RequestHead, leftover: Vec<u8>, ctx: &Ctx)
         Ok((h, Some(p))) => (h, p),
         Ok((_, None)) => {
             crate::warn!("bad CONNECT target {:?}: no port", head.target);
-            refuse(&mut conn, 400, "wire2: CONNECT needs host:port").await;
+            refuse(&mut conn, 400, "wire: CONNECT needs host:port").await;
             return;
         }
         Err(e) => {
             crate::warn!("{e}");
-            refuse(&mut conn, 400, &format!("wire2: {e}")).await;
+            refuse(&mut conn, 400, &format!("wire: {e}")).await;
             return;
         }
     };
@@ -217,7 +217,7 @@ async fn tunnel(mut conn: Conn, head: RequestHead, leftover: Vec<u8>, ctx: &Ctx)
         Ok(h) => h,
         Err(e) => {
             crate::warn!("CONNECT {e}");
-            refuse(&mut conn, 400, &format!("wire2: {e}")).await;
+            refuse(&mut conn, 400, &format!("wire: {e}")).await;
             return;
         }
     };
@@ -330,7 +330,7 @@ async fn decrypted(
                 &mut conn,
                 &flow,
                 502,
-                &format!("wire2: cannot decrypt {host}"),
+                &format!("wire: cannot decrypt {host}"),
             )
             .await;
             return;
@@ -390,7 +390,7 @@ async fn decrypted(
                     &flow.down,
                     &status,
                     431,
-                    "wire2: request head too large",
+                    "wire: request head too large",
                 )
                 .await;
                 break;
@@ -402,7 +402,7 @@ async fn decrypted(
                     &flow.down,
                     &status,
                     400,
-                    "wire2: malformed request",
+                    "wire: malformed request",
                 )
                 .await;
                 break;
@@ -438,7 +438,7 @@ async fn decrypted(
                     head.target
                 );
                 let next =
-                    answer(&mut bw, &flow.down, &status, code, &format!("wire2: {why}")).await;
+                    answer(&mut bw, &flow.down, &status, code, &format!("wire: {why}")).await;
                 (next, head.target.clone())
             }
         };
@@ -544,7 +544,7 @@ async fn plain(mut conn: Conn, head: RequestHead, leftover: Vec<u8>, ctx: &Ctx) 
             "this is a proxy: send CONNECT or an absolute http:// URL"
         };
         crate::warn!("refusing {} {:?}: {why}", head.method, head.target);
-        refuse(&mut conn, 400, &format!("wire2: {why}")).await;
+        refuse(&mut conn, 400, &format!("wire: {why}")).await;
         return;
     };
     let parsed = if auth.contains('@') {
@@ -558,7 +558,7 @@ async fn plain(mut conn: Conn, head: RequestHead, leftover: Vec<u8>, ctx: &Ctx) 
         Ok(hp) => hp,
         Err(e) => {
             crate::warn!("refusing {} {:?}: {e}", head.method, head.target);
-            refuse(&mut conn, 400, &format!("wire2: {e}")).await;
+            refuse(&mut conn, 400, &format!("wire: {e}")).await;
             return;
         }
     };
@@ -590,7 +590,7 @@ async fn plain(mut conn: Conn, head: RequestHead, leftover: Vec<u8>, ctx: &Ctx) 
         Ok(r) => r,
         Err(e) => {
             crate::warn!("flow={} bad request body framing: {e}", flow.id);
-            refuse_flow(&mut conn, &flow, 400, &format!("wire2: {e}")).await;
+            refuse_flow(&mut conn, &flow, 400, &format!("wire: {e}")).await;
             return;
         }
     };
@@ -850,7 +850,7 @@ where
                 f.mark_down(&format!("connect: {e}"));
                 redials += 1;
                 if redials > 2 {
-                    let body = format!("wire2: filter {name}: {e}");
+                    let body = format!("wire: filter {name}: {e}");
                     return answer(bw, ctr.down, status, 502, &body).await;
                 }
                 continue;
@@ -979,7 +979,7 @@ where
             }
             Err(e) => {
                 log_upstream_error(flow, &e);
-                let body = format!("wire2: {}:{}: {e}", flow.host, flow.port);
+                let body = format!("wire: {}:{}: {e}", flow.host, flow.port);
                 answer(bw, ctr.down, status, e.status(), &body).await
             }
         }

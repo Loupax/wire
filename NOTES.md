@@ -1,4 +1,4 @@
-# wire2 — implementation notes
+# wire — implementation notes
 
 Design choices and measurements behind the code. The design itself is [`SPEC.md`](SPEC.md); this
 file explains how the code meets it and where later steps plug in. Newest step last.
@@ -9,12 +9,12 @@ What exists: the spec's "zero `--filter` flags" behaviour. `CONNECT host:port` b
 spliced tunnel; plain `http://` requests in absolute form are forwarded, one per browser connection,
 answered with `Connection: close`. Nothing is decrypted and no CA exists.
 
-### Binary name: `wire2`
+### Binary name: `wire`
 
 The spec calls the binary `proxy` and says the CLI is the contract, not the name. A binary called
 `proxy` in `~/.cargo/bin` is too generic (it shadows anything else of that name on `PATH`), and the
 repository's tooling installs a crate by its directory name (`coordinator/ci_then_push.sh --install
-wire2`). So the binary is `wire2`, with exactly the spec's flags. The systemd units (later) can still
+wire`). So the binary is `wire`, with exactly the spec's flags. The systemd units (later) can still
 be called `proxy.service` if the user prefers.
 
 ### Async (tokio), not a thread per connection
@@ -153,7 +153,7 @@ to 7.4 GiB/s); the median is around the 95 % target, not reliably above it. Work
 ## W2-2 TLS interception (2026-11-23)
 
 What exists: the machinery for the spec's lazy decryption, and the hook W2-F plugs into. Without
-filters nothing calls that hook, so a production `wire2` still never decrypts and never creates a CA
+filters nothing calls that hook, so a production `wire` still never decrypts and never creates a CA
 (the W2-1 "no CA file" test stays green, and `no_claim_no_ca` checks it again with `--no-decrypt`).
 
 ### The decision: `decrypt::Policy`
@@ -176,12 +176,12 @@ filters nothing calls that hook, so a production `wire2` still never decrypts an
 ### The CA: `ca::Ca`
 
 - Directory: `--ca-dir`, default `$XDG_DATA_HOME/proxy` (else `~/.local/share/proxy`) exactly as the
-  spec says, although the binary is called `wire2`. Created with mode 0700.
+  spec says, although the binary is called `wire`. Created with mode 0700.
 - Files: `ca-key.pem` (ECDSA P-256, PKCS#8, mode 0600, written to a temporary name and renamed) and
   `ca.pem` (the one file the browser imports). A later start loads both; a key readable by group or
   others is refused with a message saying how to fix it. Creation logs a loud `WARN CREATED A NEW CA`.
-- CA certificate: `CN=wire2 local CA <8 hex digits>` (per install, so two installs never collide in a
-  trust store), `O=wire2 (local filtering proxy)`, CA with path length 0, key usages certSign + CRL
+- CA certificate: `CN=wire local CA <8 hex digits>` (per install, so two installs never collide in a
+  trust store), `O=wire (local filtering proxy)`, CA with path length 0, key usages certSign + CRL
   sign, 10 years, random 128-bit serial. Not name-constrained (it must sign whatever hosts a filter
   claims).
 - Reloading uses rcgen's `x509-parser` feature (`CertificateParams::from_ca_cert_pem`) and re-signs
@@ -212,7 +212,7 @@ filters nothing calls that hook, so a production `wire2` still never decrypts an
   ALPN `http/1.1`, verified against the system roots. Roots come from `rustls-native-certs` 0.8:
   `SSL_CERT_FILE` / `SSL_CERT_DIR` when set, otherwise the distribution's store (on this Fedora:
   /etc/pki/tls/certs, 118 roots). Loaded once, on the first decrypted request. Never downgraded, no
-  option to skip verification. A TLS failure answers `502` (body `wire2: host:port: upstream tls:
+  option to skip verification. A TLS failure answers `502` (body `wire: host:port: upstream tls:
   ...`) and logs `WARN flow=<n> host=<h> port=<p> upstream error, answering 502: upstream tls: invalid
   peer certificate: ...`; DNS/refused -> 502 and dial or handshake timeout -> 504 as before.
 - One upstream connection per request, sent with `Connection: close` (like the plain path). Reusing
@@ -298,7 +298,7 @@ proxy's own decrypted path without it.
 
 Chrome 156 headless, `HOME` and `--user-data-dir` under `.qwork/browser/` (a fresh NSS db there with
 only the test CA added by `certutil`; the user's profiles and trust store untouched, nothing logged
-in), `--proxy-server` to a wire2 started with `--ca-dir .qwork/browser/ca --test-decrypt example.com`.
+in), `--proxy-server` to a wire started with `--ca-dir .qwork/browser/ca --test-decrypt example.com`.
 `--dump-dom https://example.com/` gave `<title>Example Domain</title>`; the log showed
 `req=1 GET https://example.com/ status=200` and `req=2 GET https://example.com/s.js status=200` on one
 decrypted flow, upstream verified against the 118 system roots. `https://www.iana.org/...` (not
@@ -363,8 +363,8 @@ ws:// through plain http (`plain_http_websocket_upgrade`) and wss:// through an 
 
 HOME, `--user-data-dir` and the NSS db under `.qwork/browser/` (only the proxy's `ca.pem` imported; the
 user's profiles and trust store untouched; nothing logged in). A local Python wss server (a throwaway
-cert chain signed by a test root, given to wire2 as `SSL_CERT_FILE`) serves a page that opens
-`wss://www.example.test:PORT/ws` through `wire2 --test-decrypt --test-resolve`, sends a text message and a
+cert chain signed by a test root, given to wire as `SSL_CERT_FILE`) serves a page that opens
+`wss://www.example.test:PORT/ws` through `wire --test-decrypt --test-resolve`, sends a text message and a
 2 MiB binary message, checks both echoes and closes. Result `RESULT OK`; log:
 `access flow=23 req=1 GET https://www.example.test:18943/ws status=101 up=2098021 down=2097310 duration=0.134s`.
 Direct (no proxy) Chrome behaved identically, which is how the test server's own fragmentation bug was
@@ -380,13 +380,13 @@ systemd units. `--test-decrypt` is gone; the tests use the test-only pass-decryp
 
 ### Crate layout: a library and two binaries
 
-`src/lib.rs` holds every module; `src/main.rs` (`wire2`) and `src/bin/pass.rs` (`wire2-pass`) are
+`src/lib.rs` holds every module; `src/main.rs` (`wire`) and `src/bin/pass.rs` (`wire-pass`) are
 three-line `main`s. Why a second binary in this crate and not a workspace member: pass needs the same
 head parser (`http.rs`), splice pump (`splice.rs`) and logger as the proxy; a separate crate would need
 those moved into a third, shared crate, and the repository's tooling installs one crate per directory
-(`ci_then_push.sh --install wire2` now installs both binaries). The library is also what lets the tests
-run pass-decrypt from pass's own code (`wire2::pass::serve` with `layer: http`) without a test-only
-flag in the shipped binary. The binary is `wire2-pass`, not `pass`: `pass` is the standard password
+(`ci_then_push.sh --install wire` now installs both binaries). The library is also what lets the tests
+run pass-decrypt from pass's own code (`wire::pass::serve` with `layer: http`) without a test-only
+flag in the shipped binary. The binary is `wire-pass`, not `pass`: `pass` is the standard password
 manager's name, and `~/.cargo/bin/pass` would shadow it. Its handshake name is `pass`, as the spec says.
 
 ### Filters and their supervisors (`filter.rs`)
@@ -468,7 +468,7 @@ filters: nothing needs decrypting there.
 |---|---|
 | Socket missing at startup | `Starting` up to `--connect-timeout` (flows wait), then down, redialled every <= 5 s |
 | Handshake rejected | WARN with the reason, down with no capabilities (refuses every host), retried |
-| Down, fail closed | 503 `wire2: filter <name> is down (fail closed), so <host> is refused`; a CONNECT gets the same 503 |
+| Down, fail closed | 503 `wire: filter <name> is down (fail closed), so <host> is refused`; a CONNECT gets the same 503 |
 | Down, fail open | skipped (DEBUG line) |
 | Connect fails | marked down, then the rule above applies to this very request (503 or skip) |
 | Closes before response headers | 502, marked down (WARN), redialled from 100 ms, handshake repeated |
@@ -489,7 +489,7 @@ the hub produces (an upstream 502/504, a refusal) travels back through the filte
   that user nothing is protected (SPEC non-goal); `pass` remembers the hub per `Proxy-Id` so traffic
   goes back to the proxy that issued it.
 
-### pass (`src/pass.rs`, binary `wire2-pass`)
+### pass (`src/pass.rs`, binary `wire-pass`)
 
 Handshake answer `{"name":"pass","version":1,"layer":"tunnel","hosts":["*"],"fail":"open"}`, no flag
 that changes it. Socket: systemd socket activation (`LISTEN_PID`/`LISTEN_FDS`, fd 3), else `--socket
@@ -500,7 +500,7 @@ proxy's splice pump; it never parses or buffers a body, so tunnels, upgrades and
 all the same byte pipe. `--verbose` logs every request; SIGTERM exits 0.
 
 Units in `systemd/`: `pass.socket` (`ListenStream=%t/pass.sock`, `SocketMode=0600`, `Accept=no`),
-`pass.service`, and `wire2.service` (`Wants=`/`After=pass.socket`, `SystemCallFilter=~execve
+`pass.service`, and `wire.service` (`Wants=`/`After=pass.socket`, `SystemCallFilter=~execve
 execveat`, `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome=read-only` with the CA directory
 writable, `PrivateTmp`, `RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`). Checked with
 `systemd-analyze --user verify` (only complaint: the binaries are not installed yet). Not run as
@@ -570,8 +570,8 @@ Decrypted through pass-decrypt was 52-54 % without the filter stage (W2-2); the 
 
 ### Browser check (headless Chrome 156, 2026-11-23)
 
-Throwaway HOME and profile under `.qwork/`, nothing logged in, no CA imported: `wire2-pass --socket`
-and `wire2 --filter unix:.../pass.sock`, `--dump-dom https://example.com/` -> `<title>Example
+Throwaway HOME and profile under `.qwork/`, nothing logged in, no CA imported: `wire-pass --socket`
+and `wire --filter unix:.../pass.sock`, `--dump-dom https://example.com/` -> `<title>Example
 Domain</title>`; 23 flows (Chrome's own background connections included), every access line
 `decrypted=no chain=pass`, pass logged 23 requests, no data directory (no CA) was created.
 
@@ -642,7 +642,7 @@ bound for a real network; the point is that the handshake cost is gone.
 
 Throwaway HOME, NSS db and `--user-data-dir` under `.qwork/browser/` (test CA only, nothing logged in).
 A local HTTPS origin (python, HTTP/1.1 keep-alive, a test root as the proxy's `SSL_CERT_FILE`) serving a
-page with 30 images and 10 scripts as `page.example.test:18443`; wire2 + pass-decrypt claiming
+page with 30 images and 10 scripts as `page.example.test:18443`; wire + pass-decrypt claiming
 `*.example.test` (the ignored test `serve_for_browser`). `--dump-dom` gave `<title>loaded 30</title>`; 41
 requests answered 200 over 12 decrypted flows (7 flows carried 2-6 requests each); the origin accepted 12
 TCP connections (before: one per request, 41).
@@ -749,7 +749,7 @@ Replaces W2-2a's one-slot-per-flow (`FlowInfo::pool`, removed) with `pool.rs`, o
 ### Measurements (2026-11-23 16:19, release, loopback, under `flock /tmp/scratchy-perf.lock`, load average 9.6 -> 8.9: other agents were running, so absolute times are noisy)
 
 `cargo test --release --test w2_2a_reuse -- --ignored --nocapture perf` (the W2-2a harness: a new set of browser
-connections per run, 15 runs, median; before = the wire2 installed by the coordinator after #688, copied to
+connections per run, 15 runs, median; before = the wire installed by the coordinator after #688, copied to
 .qwork; after = this branch). TCP = connections the origin accepted over the 15 runs.
 
 | Load | Before | After |
@@ -764,7 +764,7 @@ connections instead of being dialled (TCP + TLS) again.
 ### Browser check (headless Chrome, google-chrome, 2026-11-23)
 
 Throwaway HOME / NSS db / `--user-data-dir` under `.qwork/browser/` (test CA only, nothing logged in); the W2-2a
-page (30 images, 10 scripts, local python HTTPS keep-alive origin `page.example.test:18443`) through wire2 +
+page (30 images, 10 scripts, local python HTTPS keep-alive origin `page.example.test:18443`) through wire +
 pass-decrypt (`serve_for_browser`). `--dump-dom`: `<title>loaded 30</title>`; the proxy logged 42 per-request
 access lines over 12 decrypted flows; the origin accepted 6 TCP connections (W2-2a: 12; before W2-2a: 41).
 
@@ -800,7 +800,7 @@ measuring), kernel 7.2.11, release build, 4 GiB per run, median of 9 runs per se
 | What | Per-session ratios, sorted | Median | Target |
 |---|---|---|---|
 | Tunnel, no filter, vs direct | 88.7 91.4 91.7 91.8 94.2 94.9 96.9 98.6 98.9 99.0 99.8 % (tunnel 6.0-6.4 GiB/s, direct 6.0-6.9) | 94.9 % | >= 95 % |
-| Tunnel via wire2-pass vs direct | 75.3 77.6 77.7 78.6 79.0 79.4 79.9 80.8 82.8 85.6 88.4 % (pass 4.9-5.4 GiB/s) | 79.4 % | >= 90 % |
+| Tunnel via wire-pass vs direct | 75.3 77.6 77.7 78.6 79.0 79.4 79.9 80.8 82.8 85.6 88.4 % (pass 4.9-5.4 GiB/s) | 79.4 % | >= 90 % |
 
 No-filter: at the target within noise (the direct baseline itself swings 6.0-6.9 GiB/s between sessions, so single
 ratios range 89-100 %); the tunnel absolute speed is steady at 6.0-6.4 GiB/s. Nothing to fix.

@@ -1,6 +1,6 @@
 //! W2-F: the filter chain (SPEC "Filter protocol", "Routing and decryption", "Failure handling",
 //! "Security requirements", "Reference filter: pass", "Acceptance criteria"). Filters: the shipped
-//! `wire2-pass` binary, the test-only pass-decrypt (in-process) and the scripted fake filter from
+//! `wire-pass` binary, the test-only pass-decrypt (in-process) and the scripted fake filter from
 //! tests/common/filters.rs. Names map to 127.0.0.1 with the TEST-ONLY `--test-resolve`.
 
 mod common;
@@ -1041,15 +1041,15 @@ fn untrusted_socket_dirs_are_refused() {
             String::from_utf8_lossy(&out.stderr).into_owned(),
         )
     }
-    let (code, err) = run(&["--filter", "unix:/tmp/wire2-w2f-test.sock"]);
+    let (code, err) = run(&["--filter", "unix:/tmp/wire-w2f-test.sock"]);
     assert_eq!(code, 1, "{err}");
     assert!(err.contains("world-writable"), "{err}");
-    let (code, err) = run(&["--filter", "unix:/run/wire2-w2f-test.sock"]);
+    let (code, err) = run(&["--filter", "unix:/run/wire-w2f-test.sock"]);
     assert_eq!(code, 1, "{err}");
     assert!(err.contains("owned by uid 0"), "{err}");
     let ok = sock_dir();
     let f = format!("unix:{}", ok.path().join("f.sock").display());
-    let (code, err) = run(&["--filter", &f, "--hub", "/tmp/wire2-w2f-hub.sock"]);
+    let (code, err) = run(&["--filter", &f, "--hub", "/tmp/wire-w2f-hub.sock"]);
     assert_eq!(code, 1, "{err}");
     assert!(
         err.contains("world-writable") && err.contains("hub"),

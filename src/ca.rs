@@ -161,8 +161,8 @@ fn ca_params() -> CertificateParams {
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect();
-    dn.push(DnType::CommonName, format!("wire2 local CA {id}"));
-    dn.push(DnType::OrganizationName, "wire2 (local filtering proxy)");
+    dn.push(DnType::CommonName, format!("wire local CA {id}"));
+    dn.push(DnType::OrganizationName, "wire (local filtering proxy)");
     p.distinguished_name = dn;
     p.key_usages = vec![
         KeyUsagePurpose::KeyCertSign,

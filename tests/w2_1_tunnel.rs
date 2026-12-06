@@ -256,7 +256,7 @@ async fn unix_listener() {
     use std::os::unix::fs::PermissionsExt;
     let echo = echo_server("127.0.0.1:0").await;
     let dir = tempfile::tempdir().unwrap();
-    let sock = dir.path().join("wire2.sock");
+    let sock = dir.path().join("wire.sock");
     let listen = format!("unix:{}", sock.display());
     let proxy = Proxy::start(&["--listen", &listen]);
     assert_eq!(

@@ -511,7 +511,7 @@ async fn serve_for_browser() {
 /// Page-like load: `W2_REQS` (default 50) small GETs on each of `W2_CONNS` (default 1) decrypted
 /// browser connections, repeated `W2_RUNS` (default 15) times; prints the median wall time.
 ///   cargo test --release --test w2_2a_reuse -- --ignored --nocapture perf
-/// Run under `flock /tmp/scratchy-perf.lock`; `WIRE2_TEST_BIN` points the harness at another wire2
+/// Run under `flock /tmp/scratchy-perf.lock`; `WIRE2_TEST_BIN` points the harness at another wire
 /// binary (the "before" build).
 #[tokio::test(flavor = "multi_thread")]
 #[ignore]

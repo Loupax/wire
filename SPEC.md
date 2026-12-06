@@ -1,6 +1,6 @@
 # Scriptable Filtering Proxy — Feature Spec
 
-2026-11-23 · the user. Copied verbatim from the user's design doc (2026-11-23) by the coordinator; the doc is private to the user, this file is the repo's copy. It wins over wire2/TODO.txt wherever they differ.
+2026-11-23 · the user. Copied verbatim from the user's design doc (2026-11-23) by the coordinator; the doc is private to the user, this file is the repo's copy. It wins over wire/TODO.txt wherever they differ.
 
 ## Overview
 

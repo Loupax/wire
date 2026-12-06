@@ -1,6 +1,6 @@
 //! W2-F: SPEC "A 2 GB download through pass and through pass-decrypt keeps proxy and filter memory
 //! flat, and its first bytes arrive before the upstream finishes sending." This file: through the
-//! `wire2-pass` binary, as an opaque tunnel and as plain http (pass-decrypt: tests/w2_2_large.rs).
+//! `wire-pass` binary, as an opaque tunnel and as plain http (pass-decrypt: tests/w2_2_large.rs).
 //! Generated on the fly, never stored. `W2_LARGE_BYTES` overrides the size.
 
 mod common;
