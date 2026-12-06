@@ -1,7 +1,7 @@
-# wire2's reference filter `pass` (SPEC.md "Reference filter: pass"), started on the proxy's first
+# wire's reference filter `pass` (SPEC.md "Reference filter: pass"), started on the proxy's first
 # connection. User unit: copy to ~/.config/systemd/user/ and `systemctl --user enable --now pass.socket`.
 [Unit]
-Description=wire2 filter pass (socket)
+Description=wire filter pass (socket)
 
 [Socket]
 ListenStream=%t/pass.sock

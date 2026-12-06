@@ -1,4 +1,4 @@
-//! The reference filter `pass` (SPEC "Reference filter: pass"), binary `wire2-pass`: an HTTP/1.1 server
+//! The reference filter `pass` (SPEC "Reference filter: pass"), binary `wire-pass`: an HTTP/1.1 server
 //! on a Unix socket that forwards every request to the proxy's hub unchanged and copies bytes both ways
 //! (bodies, tunnels and upgrades alike) with splice(2). It never buffers a body: it reads one request
 //! head, writes it to the hub as it came (with whatever bytes followed it) and from then on only pipes.
@@ -39,7 +39,7 @@ pub struct Hello {
 }
 
 impl Hello {
-    /// What `wire2-pass` answers, always.
+    /// What `wire-pass` answers, always.
     pub fn pass() -> Hello {
         Hello {
             name: "pass".into(),
@@ -231,9 +231,9 @@ fn systemd_listener() -> Option<std::os::unix::net::UnixListener> {
 }
 
 const USAGE: &str = "\
-usage: wire2-pass [--socket PATH] [--verbose]
+usage: wire-pass [--socket PATH] [--verbose]
 
-The reference filter `pass` for wire2 (SPEC.md \"Reference filter: pass\"): tunnel layer, all hosts,
+The reference filter `pass` for wire (SPEC.md \"Reference filter: pass\"): tunnel layer, all hosts,
 fail open. Forwards every request to the proxy's hub unchanged and copies bytes both ways; it never
 asks for plaintext, so it never makes the proxy decrypt anything.
 
@@ -260,19 +260,19 @@ pub fn main() -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--version" | "-V" => {
-                println!("wire2-pass {}", env!("CARGO_PKG_VERSION"));
+                println!("wire-pass {}", env!("CARGO_PKG_VERSION"));
                 return ExitCode::SUCCESS;
             }
             "--verbose" | "-v" => verbose = true,
             "--socket" => match inline.or_else(|| args.next()) {
                 Some(p) if !p.is_empty() => socket = Some(PathBuf::from(p)),
                 _ => {
-                    eprintln!("wire2-pass: --socket needs a path\n\n{USAGE}");
+                    eprintln!("wire-pass: --socket needs a path\n\n{USAGE}");
                     return ExitCode::from(2);
                 }
             },
             _ => {
-                eprintln!("wire2-pass: unknown argument {a:?}\n\n{USAGE}");
+                eprintln!("wire-pass: unknown argument {a:?}\n\n{USAGE}");
                 return ExitCode::from(2);
             }
         }
@@ -310,7 +310,7 @@ pub fn main() -> ExitCode {
                 }
             },
             (None, None) => {
-                eprintln!("wire2-pass: no socket: run under systemd socket activation or pass --socket\n\n{USAGE}");
+                eprintln!("wire-pass: no socket: run under systemd socket activation or pass --socket\n\n{USAGE}");
                 return ExitCode::from(2);
             }
         };

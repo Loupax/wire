@@ -1,5 +1,5 @@
 [package]
-name = "wire2"
+name = "wire"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
@@ -10,13 +10,13 @@ publish = false
 path = "src/lib.rs"
 
 [[bin]]
-name = "wire2"
+name = "wire"
 path = "src/main.rs"
 
 # The reference filter `pass` (SPEC "Reference filter: pass"). Not called `pass`: that name belongs to
 # the password manager and would shadow it on PATH.
 [[bin]]
-name = "wire2-pass"
+name = "wire-pass"
 path = "src/bin/pass.rs"
 
 [dependencies]

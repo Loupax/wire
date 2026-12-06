@@ -1,4 +1,4 @@
-//! W2-F test filters: the `wire2-pass` binary, the test-only pass-decrypt filter (the library's pass
+//! W2-F test filters: the `wire-pass` binary, the test-only pass-decrypt filter (the library's pass
 //! code with `layer: http`, run in-process on its own runtime) and a scripted fake filter that records
 //! what it receives and can forward, answer, rewrite, delay, hang, close or send malformed HTTP.
 
@@ -14,7 +14,7 @@ use tokio::net::{UnixListener, UnixStream};
 
 use super::Proxy;
 
-pub const PASS_BIN: &str = env!("CARGO_BIN_EXE_wire2-pass");
+pub const PASS_BIN: &str = env!("CARGO_BIN_EXE_wire-pass");
 
 /// A private (0700) directory for filter sockets.
 pub fn sock_dir() -> tempfile::TempDir {
@@ -44,7 +44,7 @@ pub fn wait_up(p: &Proxy, name: &str) {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// wire2-pass, the shipped filter, as a child process
+// wire-pass, the shipped filter, as a child process
 
 pub struct PassBin {
     child: Child,
@@ -61,7 +61,7 @@ impl PassBin {
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("spawn wire2-pass");
+            .expect("spawn wire-pass");
         let lines = Arc::new(Mutex::new(Vec::new()));
         let err = child.stderr.take().unwrap();
         let l2 = lines.clone();
@@ -81,7 +81,7 @@ impl PassBin {
             .iter()
             .any(|l| l.contains("listening on"))
         {
-            assert!(Instant::now() < end, "wire2-pass did not start");
+            assert!(Instant::now() < end, "wire-pass did not start");
             std::thread::sleep(Duration::from_millis(5));
         }
         PassBin {
@@ -177,14 +177,14 @@ impl Drop for InProc {
 
 /// The test-only pass-decrypt filter: pass's forwarding code with `layer: http` for `hosts`.
 pub fn pass_decrypt(path: &Path, hosts: &[&str]) -> InProc {
-    let hello = wire2::pass::Hello {
+    let hello = wire::pass::Hello {
         name: "pass-decrypt".into(),
         layer: "http".into(),
         hosts: hosts.iter().map(|s| s.to_string()).collect(),
         fail: "open".into(),
     };
     InProc::spawn(path, move |l| async move {
-        let _ = wire2::pass::serve(l, hello, false).await;
+        let _ = wire::pass::serve(l, hello, false).await;
     })
 }
 

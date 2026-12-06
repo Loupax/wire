@@ -1,6 +1,6 @@
-//! wire2: local forward proxy whose traffic streams through a chain of external filters (wire2/SPEC.md).
+//! wire: local forward proxy whose traffic streams through a chain of external filters (wire/SPEC.md).
 //!
-//! Two binaries share this library: `wire2` (the proxy, [`proxy_main`]) and `wire2-pass` (the reference
+//! Two binaries share this library: `wire` (the proxy, [`proxy_main`]) and `wire-pass` (the reference
 //! filter `pass`, [`pass::main`]). The integration tests also use [`pass`] to run the test-only
 //! pass-decrypt filter (the same forwarding code with `layer: http`). See NOTES.md for the design.
 

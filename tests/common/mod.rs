@@ -1,4 +1,4 @@
-//! Shared helpers for the wire2 integration tests: start the proxy binary, read its log, small test
+//! Shared helpers for the wire integration tests: start the proxy binary, read its log, small test
 //! servers (echo, TLS with a test root, WebSocket), and raw HTTP helpers.
 #![allow(dead_code)]
 
@@ -17,9 +17,9 @@ pub mod filters;
 #[allow(unused_imports)]
 pub use filters::*;
 
-pub const BIN: &str = env!("CARGO_BIN_EXE_wire2");
+pub const BIN: &str = env!("CARGO_BIN_EXE_wire");
 
-/// A running wire2 with its own temp dir (used as XDG_DATA_HOME, so a CA would land there).
+/// A running wire with its own temp dir (used as XDG_DATA_HOME, so a CA would land there).
 pub struct Proxy {
     child: Child,
     pub addr: Option<SocketAddr>,
@@ -53,7 +53,7 @@ impl Proxy {
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("spawn wire2");
+            .expect("spawn wire");
         let lines = Arc::new(Mutex::new(Vec::new()));
         let err = child.stderr.take().unwrap();
         let l2 = lines.clone();
@@ -61,7 +61,7 @@ impl Proxy {
             for line in BufReader::new(err).lines() {
                 let Ok(line) = line else { break };
                 if std::env::var_os("W2_TEST_ECHO_LOG").is_some() {
-                    eprintln!("[wire2] {line}");
+                    eprintln!("[wire] {line}");
                 }
                 l2.lock().unwrap().push(line);
             }
@@ -75,7 +75,7 @@ impl Proxy {
         let line = p
             .wait_log(|l| l.contains("listening on "), Duration::from_secs(10))
             .unwrap_or_else(|| {
-                panic!("wire2 did not start: {:?}", p.lines.lock().unwrap());
+                panic!("wire did not start: {:?}", p.lines.lock().unwrap());
             });
         let after = line.split("listening on ").nth(1).unwrap();
         let addr = after.split_whitespace().next().unwrap();
@@ -314,7 +314,7 @@ pub fn pki() -> Pki {
     let mut ca = CertificateParams::new(Vec::<String>::new()).unwrap();
     ca.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
     ca.distinguished_name
-        .push(DnType::CommonName, "wire2 test root");
+        .push(DnType::CommonName, "wire test root");
     ca.key_usages = vec![
         KeyUsagePurpose::KeyCertSign,
         KeyUsagePurpose::CrlSign,
@@ -543,7 +543,7 @@ pub async fn ws_echo_session<S: AsyncRead + AsyncWrite + Unpin>(
     request_target: &str,
     host: &str,
 ) {
-    let key = base64(b"wire2-test-key!!");
+    let key = base64(b"wire-test-key!!");
     let req = format!(
         "GET {request_target} HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
     );

@@ -83,12 +83,12 @@ async fn handle(s: UnixStream, ctx: Arc<Ctx>) {
             Ok(Ok(h)) => h,
             Ok(Err(HeadError::Eof | HeadError::Io(_))) => return,
             Err(_) => {
-                proxy::refuse(&mut conn, 408, "wire2 hub: request head timeout").await;
+                proxy::refuse(&mut conn, 408, "wire hub: request head timeout").await;
                 return;
             }
             Ok(Err(e)) => {
                 crate::warn!("hub: bad request from a filter: {e}");
-                proxy::refuse(&mut conn, 400, "wire2 hub: malformed request").await;
+                proxy::refuse(&mut conn, 400, "wire hub: malformed request").await;
                 return;
             }
         };
@@ -105,7 +105,7 @@ async fn handle(s: UnixStream, ctx: Arc<Ctx>) {
                 head.method,
                 head.target
             );
-            proxy::refuse(&mut conn, 403, &format!("wire2 hub: {why}")).await;
+            proxy::refuse(&mut conn, 403, &format!("wire hub: {why}")).await;
             return;
         }
     };
@@ -119,7 +119,7 @@ async fn handle(s: UnixStream, ctx: Arc<Ctx>) {
             head.method,
             head.target
         );
-        proxy::refuse(&mut conn, 403, &format!("wire2 hub: {why}")).await;
+        proxy::refuse(&mut conn, 403, &format!("wire hub: {why}")).await;
         return;
     };
     tx.send_replace(StageState::Downstream);
@@ -162,7 +162,7 @@ async fn tunnel(
         proxy::refuse(
             &mut conn,
             400,
-            "wire2 hub: CONNECT target differs from the flow's",
+            "wire hub: CONNECT target differs from the flow's",
         )
         .await;
         return;
@@ -225,7 +225,7 @@ async fn http_hop(
                 head.method,
                 head.target
             );
-            proxy::refuse(&mut conn, code, &format!("wire2 hub: {why}")).await;
+            proxy::refuse(&mut conn, code, &format!("wire hub: {why}")).await;
             return;
         }
     };

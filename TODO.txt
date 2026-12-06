@@ -1,6 +1,6 @@
-wire2 — TODO
+wire — TODO
 
-wire2 is a new project next to wire/ (user, 2026-11-23): a forwarding proxy
+wire is a new project next to wire/ (user, 2026-11-23): a forwarding proxy
 for any browser or program, built from scratch. wire/ (wire 1) stays as it is
 and keeps serving scratchy and the web/ spike; nothing here changes it.
 
@@ -10,7 +10,7 @@ client. It streams bytes between browser and server as they arrive and buffers
 only when it must (reading a request or response head to parse it); bodies and
 tunnels are copied with small fixed buffers and backpressure, never whole.
 
-- [x] W2-SPEC (DONE 2026-11-23: copied into wire2/SPEC.md by the coordinator; user: "wire2 is active") wire2 follows the spec "Scriptable Filtering Proxy -
+- [x] W2-SPEC (DONE 2026-11-23: copied into wire/SPEC.md by the coordinator; user: "wire is active") wire follows the spec "Scriptable Filtering Proxy -
       Feature Spec" (user's design doc, 2026-11-23, finished in the session
       that added this item: https://claude.ai/artifact/5gvAoaXvi7mAiCY2oHYPmj).
       The doc wins over the W2 items below wherever they differ. Its main
@@ -30,10 +30,10 @@ tunnels are copied with small fixed buffers and backpressure, never whole.
         by closing it.
       - v1 ships one filter, `pass` (tunnel layer, no flags). `pass-decrypt`
         exists only in the test suite.
-      - Before the first code: copy the spec into wire2/SPEC.md so the repo
+      - Before the first code: copy the spec into wire/SPEC.md so the repo
         holds it (the doc link is private to the user).
 
-- [x] W2-1 Plain forwarding proxy (no TLS interception). (DONE 2026-11-23, 200820f, #669: binary `wire2`,
+- [x] W2-1 Plain forwarding proxy (no TLS interception). (DONE 2026-11-23, 200820f, #669: binary `wire`,
       tokio + splice; tunnel 87-96 % of direct (target 95 %, noisy desktop); 17.8 MB at 2,000 tunnels.
       Manual browser check left for the user, on the progress page.)
       - Listens on 127.0.0.1:<port> (browsers only speak TCP to a proxy)
@@ -60,7 +60,7 @@ tunnels are copied with small fixed buffers and backpressure, never whole.
       Either hand the hub fd to the proxy over SCM_RIGHTS for pure pass-through (changes SPEC's chain design), or
       relax the via-pass target to ~80 %. Tunables tried (SPLICE_F_MORE, buffer sizes) gave nothing.
 - [x] W2-1b [S] (DONE 2026-11-24, 3a9cde3, #722: no-filter 94.9 % median (= target within noise), via pass 79.4 %
-      (missed); notes in wire2/NOTES.md "W2-1b"; no code change) (run when no CEF agents load the machine) (from #669; + W2-F3 from #682: tunnel via pass >= 90 %, no-filter >= 95 %) Re-measure tunnel throughput on a quiet machine or with `perf`; decide
+      (missed); notes in wire/NOTES.md "W2-1b"; no code change) (run when no CEF agents load the machine) (from #669; + W2-F3 from #682: tunnel via pass >= 90 %, no-filter >= 95 %) Re-measure tunnel throughput on a quiet machine or with `perf`; decide
       whether the >= 95 % target needs work (SPLICE_F_MORE, fewer wakeups).
 - [x] W2-1c [XS] (DECIDED 2026-11-23: keep heads in the counts) (from #669) Access-log up/down byte counts: include heads
       (today) or payload only?
@@ -73,8 +73,8 @@ tunnels are copied with small fixed buffers and backpressure, never whole.
       request, Connection: close); on a stale connection retry only idempotent requests with no body.
 - [x] W2-2b [XS] (DONE #688: uploads >= 256 KiB / chunked pipelined; 2 GiB flat memory; no measurable speedup, test client was the bottleneck) (from #674) Pipeline request bodies (uploads) like response bodies (two tasks).
 - [x] W2-2c [XS] (DONE in W2-F #682) (after W2-F) Remove the test-only --test-decrypt once pass-decrypt exists; keep --test-resolve.
-- [x] W2-2d [XS] (DECIDED 2026-11-23: keep $XDG_DATA_HOME/proxy) (from #674) CA dir default: spec says $XDG_DATA_HOME/proxy, binary is wire2; keep or
-      use .../wire2?
+- [x] W2-2d [XS] (DECIDED 2026-11-23: keep $XDG_DATA_HOME/proxy) (from #674) CA dir default: spec says $XDG_DATA_HOME/proxy, binary is wire; keep or
+      use .../wire?
       - Generate a local CA on first run (stored with 0600 permissions,
         never committed); mint and cache a leaf certificate per host.
       - Inside a CONNECT tunnel: terminate TLS toward the browser, open TLS
@@ -93,9 +93,9 @@ tunnels are copied with small fixed buffers and backpressure, never whole.
       parsing waits for W2-F.
 
 - [x] W2-F (DONE 2026-11-23, fe69303, #682: filter chain, hub with Proxy-Flow checks, handshake + reconnect,
-      tunnel and http layers, failure table, socket trust + peer uid, `wire2-pass` binary + systemd units,
+      tunnel and http layers, failure table, socket trust + peer uid, `wire-pass` binary + systemd units,
       --test-decrypt removed; p99 +0.19 ms per pass stage; tunnel via pass 89 % (target 90), decrypted 51 %;
-      38 MB at 2,000 tunnels. Agent's calls for the user: binary `wire2-pass`, unit `wire2.service`,
+      38 MB at 2,000 tunnels. Agent's calls for the user: binary `wire-pass`, unit `wire.service`,
       filters may not change a request's destination (502), plain http also goes through tunnel filters.)
       Was: Filters, as the spec defines them: external HTTP/1.1 servers on Unix sockets, chained, with the
       Proxy-Id handshake, lazy decryption and the `pass` reference filter.
@@ -109,8 +109,8 @@ tunnels are copied with small fixed buffers and backpressure, never whole.
 - [x] W2-F1 [S] (DONE 2026-11-23, 390a956, #687: periodic re-handshake --filter-check 2s, beyond SPEC.md, noted
       in NOTES.md) (from #682) Notice filter restarts without traffic: today the first request after a filter
       restart gets 502 while the proxy re-handshakes. Periodic re-handshake / health check.
-- [ ] W2-F2 [XS] USER, manual (from #682) Install wire2's systemd units and check an execve from the proxy is
-      denied under wire2.service (SystemCallFilter).
+- [ ] W2-F2 [XS] USER, manual (from #682) Install wire's systemd units and check an execve from the proxy is
+      denied under wire.service (SystemCallFilter).
 
 Not in Wire 2 (left to the browser): cookies, redirects, caching, CORS,
 decompression for the client.
